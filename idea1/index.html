@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新規事業テーマ 優先度チェッカー</title>
+<style>
+:root{--bg:#f5f7fa;--card:#ffffff;--text:#1d2733;--muted:#5b6777;--line:#d9e0e8;--accent:#1f5fbf;--ok:#1e8e4e;--mid:#b7791f;--ng:#b42318;--soft:#eef4ff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141a22;--card:#1d2631;--text:#e6ebf1;--muted:#9aa7b6;--line:#324152;--accent:#6aa7ff;--ok:#4cc38a;--mid:#f0b35a;--ng:#ff8a80;--soft:#1f2b3d}}
+:root[data-theme="dark"]{--bg:#141a22;--card:#1d2631;--text:#e6ebf1;--muted:#9aa7b6;--line:#324152;--accent:#6aa7ff;--ok:#4cc38a;--mid:#f0b35a;--ng:#ff8a80;--soft:#1f2b3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+.wrap{max-width:960px;margin:0 auto;padding:16px}
+header h1{font-size:1.4rem;margin:8px 0 4px}
+header p{margin:0;color:var(--muted);font-size:.92rem}
+.grid{display:grid;gap:16px;margin-top:16px}
+@media (min-width:860px){.grid.two{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-size:1.05rem;margin:0 0 10px}
+.card h3{font-size:.98rem;margin:14px 0 6px}
+.note{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text]{flex:1 1 180px;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+button.ghost{background:transparent;color:var(--accent)}
+button.danger{background:transparent;color:var(--ng);border-color:var(--ng)}
+button:focus-visible,input:focus-visible,li:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;background:var(--soft);color:var(--text);border:1px solid var(--line)}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.field{margin:14px 0}
+.field-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.field-head label{font-weight:600}
+.field-head output{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent);min-width:2.5em;text-align:right}
+.hint{margin:2px 0 6px;color:var(--muted);font-size:.85rem}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px;margin:0}
+.score-box{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.big{font-size:3rem;font-weight:800;color:var(--accent);line-height:1.1}
+.big small{font-size:1rem;font-weight:600}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;color:#fff;font-size:.9rem;white-space:nowrap}
+.b-go{background:var(--ok)}.b-hold{background:var(--mid)}.b-stop{background:var(--ng)}
+.radar{max-width:340px;width:100%;margin:8px auto;display:block;height:auto}
+.ring{fill:none;stroke:var(--line)}
+.spoke{stroke:var(--line)}
+.shape{fill:rgba(31,95,191,.22);stroke:var(--accent);stroke-width:2}
+.dot{fill:var(--accent)}
+.axis-label{font-size:12px;fill:var(--text)}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rank li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--card)}
+.rank li[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--soft)}
+.rank-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar span{display:block;height:100%;background:var(--accent)}
+.todo{margin:0 0 6px;padding-left:1.2em}
+.todo li{margin-bottom:6px}
+.empty{color:var(--muted);font-size:.9rem;margin:0}
+.editor-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+footer{color:var(--muted);font-size:.82rem;margin:20px 0 40px}
+footer p{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>新規事業テーマ 優先度チェッカー</h1>
+<p>複数のテーマを5つの観点で採点して比べ、「最初に確かめるべきこと」を見つけます。まずは「例を入れる」で試せます（例のデータは架空です）。</p>
+</header>
+
+<div class="grid two">
+<section class="card">
+<h2>1. テーマを登録する</h2>
+<p class="note">テーマ名を入れて「追加」を押してください。Enterキーでも追加できます。</p>
+<div class="row">
+<input type="text" id="newName" placeholder="例：工場の省エネ診断サービス" maxlength="40" aria-label="新しいテーマ名">
+<button id="addBtn">追加</button>
+</div>
+<div class="row" style="margin-top:10px">
+<button class="ghost" id="sampleBtn">例を入れる</button>
+<button class="danger" id="resetBtn">全部消す</button>
+</div>
+</section>
+
+<section class="card">
+<h2>2. 観点の重要度</h2>
+<p class="note">自社が重視する度合いを1〜5で決めます。総合スコアの計算に使われます。</p>
+<div id="weights"></div>
+</section>
+</div>
+
+<section class="card" style="margin-top:16px">
+<h2>3. テーマを選んで採点する</h2>
+<p class="note">下のボタンでテーマを選び、5つのスライダーを動かして点数（1〜10）を決めてください。</p>
+<div class="chips" id="chips" role="group" aria-label="テーマを選ぶ"></div>
+<div id="editor"></div>
+</section>
+
+<div class="grid two">
+<section class="card">
+<h2>4. 総合スコアとレーダーチャート</h2>
+<div id="result"></div>
+</section>
+<section class="card">
+<h2>5. ランキング</h2>
+<p class="note">タップすると、そのテーマを採点画面で開きます。</p>
+<ol class="rank" id="rank"></ol>
+</section>
+</div>
+
+<section class="card" style="margin-top:16px">
+<h2>6. 優先して確かめる項目</h2>
+<p class="note">上位3テーマについて、点数の低い観点2つを「最初に潰すべき不安」として示します。</p>
+<div id="todo"></div>
+</section>
+
+<footer>
+<p>計算方法：各観点の点数（1〜10）に重要度（1〜5）をかけて平均し、10倍して100点満点にします。70点以上＝優先検証、50〜69点＝保留、49点以下＝見送り候補です。</p>
+<p>登録したデータはこのブラウザの中だけに保存されます（外部には送信しません）。点数はあくまで目安ですので、実際の調査で必ず確かめてください。</p>
+</footer>
+</div>
+
+<script>
+const AXES = [
+  {key:'customer', label:'顧客課題の強さ', short:'顧客課題', hint:'お客さんが本当に困っているか。困りごとは頻繁で深刻か。', todo:'実際のお客さん5件以上に話を聞き、困りごとの頻度と「お金を払ってでも解決したいか」を確かめる。'},
+  {key:'market', label:'市場性', short:'市場性', hint:'市場の大きさと、今後の伸びしろ。', todo:'市場規模と成長率を、公的統計や業界団体の資料で数字として確認する。'},
+  {key:'profit', label:'収益性', short:'収益性', hint:'もうかる仕組みになるか。単価・利益率・繰り返し買ってもらえるか。', todo:'単価×件数×利益率で、1年目と3年目の利益を簡単に計算してみる。'},
+  {key:'fit', label:'自社との親和性', short:'親和性', hint:'既存の取引先・商材・人材・ノウハウを活かせるか。', todo:'自社の取引先・仕入先・商品・人脈のうち、このテーマで使えるものを書き出す。'},
+  {key:'feas', label:'実現可能性', short:'実現性', hint:'小さく試して形にできるか。お金・期間・技術の現実性。', todo:'最小限の試作や試験販売にかかる期間と費用を見積もり、社内で動かせるか確認する。'}
+];
+const VERDICTS = [
+  {min:70, text:'優先検証', cls:'b-go'},
+  {min:50, text:'保留', cls:'b-hold'},
+  {min:0,  text:'見送り候補', cls:'b-stop'}
+];
+const SAMPLE = [
+  {name:'工場向け 省エネ診断サービス（例）', scores:[8,7,6,8,7]},
+  {name:'食品工場向け 衛生用品の定期配送（例）', scores:[7,6,7,9,8]},
+  {name:'海外向け 小ロット部品の即日調達（例）', scores:[6,8,5,4,3]}
+];
+const KEY = 'newbiz-priority-v1';
+
+let state = {themes:[], selected:null, weights:[3,3,3,3,3]};
+let nextId = 1;
+
+const $ = id => document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if(s && Array.isArray(s.themes) && Array.isArray(s.weights) && s.weights.length === AXES.length){
+      state = s;
+      nextId = Math.max(0, ...s.themes.map(t => t.id)) + 1;
+    }
+  }catch(e){}
+}
+function selectedTheme(){ return state.themes.find(t => t.id === state.selected) || null; }
+function totalOf(t){
+  const w = state.weights; let num = 0, den = 0;
+  AXES.forEach((a,i) => { num += t.scores[i] * w[i]; den += w[i]; });
+  return Math.round(num / den * 10);
+}
+function verdictOf(p){ return VERDICTS.find(v => p >= v.min); }
+function lowestIdx(t, n){
+  return AXES.map((a,i)=>i).sort((x,y)=> t.scores[x]-t.scores[y] || x-y).slice(0,n);
+}
+function sliderHtml(kind, i, val, min, max, label, hint){
+  return `<div class="field">
+    <div class="field-head"><label for="${kind}${i}">${esc(label)}</label><output id="${kind}out${i}">${val}</output></div>
+    ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}
+    <input type="range" id="${kind}${i}" data-kind="${kind}" data-i="${i}" min="${min}" max="${max}" step="1" value="${val}">
+  </div>`;
+}
+
+function renderWeights(){
+  $('weights').innerHTML = AXES.map((a,i) => sliderHtml('w', i, state.weights[i], 1, 5, a.label, '')).join('');
+}
+function renderChips(){
+  if(state.themes.length === 0){
+    $('chips').innerHTML = '<p class="empty">まだテーマがありません。上の「1.」から登録してください。</p>';
+    return;
+  }
+  $('chips').innerHTML = state.themes.map(t =>
+    `<button class="chip" data-id="${t.id}" aria-pressed="${t.id === state.selected}">${esc(t.name)}</button>`).join('');
+}
+function renderEditor(){
+  const t = selectedTheme();
+  if(!t){ $('editor').innerHTML = '<p class="empty">テーマを選ぶと、ここで採点できます。</p>'; return; }
+  $('editor').innerHTML = `
+    <div class="editor-head">
+      <input type="text" id="rename" value="${esc(t.name)}" maxlength="40" aria-label="テーマ名を変更">
+      <button class="danger" id="delBtn">このテーマを削除</button>
+    </div>
+    ${AXES.map((a,i) => sliderHtml('s', i, t.scores[i], 1, 10, a.label, a.hint)).join('')}`;
+}
+function renderResult(){
+  const t = selectedTheme();
+  if(!t){ $('result').innerHTML = '<p class="empty">テーマを選ぶと、総合スコアとレーダーチャートが表示されます。</p>'; return; }
+  const p = totalOf(t), v = verdictOf(p);
+  const low = lowestIdx(t, 1)[0];
+  $('result').innerHTML = `
+    <div class="score-box">
+      <div><div class="note">${esc(t.name)}</div><div class="big">${p}<small>点</small></div></div>
+      <span class="badge ${v.cls}">${v.text}</span>
+    </div>
+    <p class="note" style="margin-top:10px">いちばん弱い観点：<strong>${AXES[low].short}</strong>（${t.scores[low]}点）</p>
+    ${radar(t.scores)}`;
+}
+function radar(scores){
+  const cx = 170, cy = 170, R = 115;
+  const pt = (i, r) => { const a = (-90 + i*60) * Math.PI / 180; return [cx + r*Math.cos(a), cy + r*Math.sin(a)]; };
+  const rings = [0.2,0.4,0.6,0.8,1].map(f =>
+    `<polygon class="ring" points="${AXES.map((_,i)=>pt(i,R*f).join(',')).join(' ')}"/>`).join('');
+  const spokes = AXES.map((_,i) => { const [x,y] = pt(i,R); return `<line class="spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`; }).join('');
+  const shape = `<polygon class="shape" points="${scores.map((v,i)=>pt(i,R*v/10).join(',')).join(' ')}"/>`;
+  const dots = scores.map((v,i) => { const [x,y] = pt(i,R*v/10); return `<circle class="dot" cx="${x}" cy="${y}" r="4"/>`; }).join('');
+  const labels = AXES.map((a,i) => { const [x,y] = pt(i,R+30); return `<text class="axis-label" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${a.short}</text>`; }).join('');
+  return `<svg class="radar" viewBox="0 0 340 340" role="img" aria-label="選んだテーマのレーダーチャート">${rings}${spokes}${shape}${dots}${labels}</svg>`;
+}
+function sortedThemes(){
+  return state.themes.map(t => ({t, p: totalOf(t)})).sort((a,b) => b.p - a.p);
+}
+function renderRank(){
+  const list = sortedThemes();
+  if(list.length === 0){ $('rank').innerHTML = '<li class="empty" style="cursor:default">テーマを登録するとランキングが表示されます。</li>'; return; }
+  $('rank').innerHTML = list.map((r, idx) => {
+    const v = verdictOf(r.p);
+    return `<li tabindex="0" data-id="${r.t.id}" aria-current="${r.t.id === state.selected}">
+      <div class="rank-top"><strong>${idx+1}位　${esc(r.t.name)}</strong><span><b>${r.p}</b>点 <span class="badge ${v.cls}">${v.text}</span></span></div>
+      <div class="bar"><span style="width:${r.p}%"></span></div>
+    </li>`;
+  }).join('');
+}
+function renderTodo(){
+  const list = sortedThemes().slice(0, 3);
+  if(list.length === 0){ $('todo').innerHTML = '<p class="empty">テーマを登録すると、確かめる項目が表示されます。</p>'; return; }
+  $('todo').innerHTML = list.map((r, idx) => {
+    const items = lowestIdx(r.t, 2).map(i =>
+      `<li><strong>${AXES[i].short}（${r.t.scores[i]}点）</strong>：${esc(AXES[i].todo)}</li>`).join('');
+    return `<h3>${idx+1}位：${esc(r.t.name)}（${r.p}点）</h3><ul class="todo">${items}</ul>`;
+  }).join('');
+}
+function renderAll(){
+  renderChips(); renderEditor(); renderResult(); renderRank(); renderTodo(); save();
+}
+function refreshOutputs(){
+  renderResult(); renderRank(); renderTodo(); save();
+}
+
+// --- イベント ---
+function addTheme(){
+  const input = $('newName');
+  let name = input.value.trim();
+  if(!name) name = '無題のテーマ' + nextId;
+  const t = {id: nextId++, name, scores:[5,5,5,5,5]};
+  state.themes.push(t);
+  state.selected = t.id;
+  input.value = '';
+  renderAll();
+}
+$('addBtn').addEventListener('click', addTheme);
+$('newName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addTheme(); } });
+
+$('sampleBtn').addEventListener('click', () => {
+  if(state.themes.length && !confirm('今のテーマを消して、例のテーマに置き換えますか？')) return;
+  state.themes = SAMPLE.map(s => ({id: nextId++, name: s.name, scores: [...s.scores]}));
+  state.selected = state.themes[0].id;
+  renderAll();
+});
+$('resetBtn').addEventListener('click', () => {
+  if(state.themes.length === 0) return;
+  if(!confirm('登録したテーマをすべて消しますか？')) return;
+  state.themes = []; state.selected = null;
+  renderAll();
+});
+
+document.addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if(chip){ state.selected = Number(chip.dataset.id); renderAll(); return; }
+  if(e.target.closest('#delBtn')){
+    const t = selectedTheme(); if(!t) return;
+    if(!confirm('「' + t.name + '」を削除しますか？')) return;
+    state.themes = state.themes.filter(x => x.id !== t.id);
+    state.selected = state.themes.length ? state.themes[0].id : null;
+    renderAll(); return;
+  }
+  const li = e.target.closest('#rank li[data-id]');
+  if(li){ state.selected = Number(li.dataset.id); renderAll(); }
+});
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Enter') return;
+  const li = e.target.closest && e.target.closest('#rank li[data-id]');
+  if(li){ state.selected = Number(li.dataset.id); renderAll(); }
+});
+
+// スライダーは動かしている最中に作り直さない（操作が途切れないように）
+document.addEventListener('input', e => {
+  const el = e.target;
+  if(el.id === 'rename'){
+    const t = selectedTheme(); if(!t) return;
+    t.name = el.value.trim() || '無題のテーマ';
+    renderChips(); renderResult(); renderRank(); renderTodo(); save();
+    return;
+  }
+  if(el.dataset && el.dataset.kind){
+    const i = Number(el.dataset.i);
+    if(el.dataset.kind === 'w'){
+      state.weights[i] = Number(el.value);
+      $('wout' + i).textContent = el.value;
+      refreshOutputs();
+    } else if(el.dataset.kind === 's'){
+      const t = selectedTheme(); if(!t) return;
+      t.scores[i] = Number(el.value);
+      $('sout' + i).textContent = el.value;
+      refreshOutputs();
+    }
+  }
+});
+
+// --- 起動 ---
+load();
+renderWeights();
+renderAll();
+</script>
+</body>
+</html>
