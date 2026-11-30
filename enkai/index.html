@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宴会の仕込み・発注ナビ</title>
+<style>
+  :root {
+    --main: #b5452b;
+    --bg: #faf6f1;
+    --card: #ffffff;
+    --text: #2b2b2b;
+    --sub: #6b6b6b;
+    --line: #e4dcd2;
+    --accent: #fff3e0;
+    --ok: #2e7d32;
+    --ng: #c62828;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
+  header h1 { font-size: 1.4rem; margin: 8px 0 4px; }
+  header p { margin: 0; color: var(--sub); font-size: 0.9rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .step {
+    display: inline-block;
+    background: var(--main);
+    color: #fff;
+    border-radius: 999px;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    font-size: 0.8rem;
+    margin-right: 6px;
+  }
+  input[type=date], input[type=number] {
+    font-size: 16px; /* 16px未満だとiPhoneで入力時に画面が拡大されるため */
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    width: 100%;
+    background: #fff;
+  }
+  input[type=range] { accent-color: var(--main); height: 32px; width: 100%; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  .row input[type=range] { flex: 1; }
+  .row input[type=number] { width: 96px; flex: none; }
+  .hint { font-size: 0.85rem; color: var(--sub); margin: 8px 0 0; }
+  .courses { display: grid; gap: 10px; }
+  .course { position: relative; }
+  .course input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .course label {
+    display: block;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    background: #fff;
+  }
+  .course input:checked + label { border-color: var(--main); background: var(--accent); }
+  .course input:focus-visible + label { outline: 3px solid #90caf9; }
+  .course strong { font-size: 1.05rem; }
+  .course small { display: block; color: var(--sub); }
+  .summary {
+    background: var(--accent);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+  }
+  .result-item { border-bottom: 1px dashed var(--line); padding: 12px 0; }
+  .result-item:last-child { border-bottom: 0; }
+  .result-name { font-weight: bold; }
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    margin-top: 6px;
+    font-size: 0.95rem;
+  }
+  .k { color: var(--sub); font-size: 0.8rem; display: block; }
+  .deadline.ok { color: var(--ok); font-weight: bold; }
+  .deadline.ng { color: var(--ng); font-weight: bold; }
+  .notice { font-size: 0.85rem; color: var(--sub); margin: 12px 0 0; }
+  @media (max-width: 360px) {
+    .result-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🍶 宴会の仕込み・発注ナビ</h1>
+    <p>人数とコースを選ぶと、食材ごとの仕込み量と卸への発注締切がわかります。</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step">1</span>宴会の日</h2>
+    <input type="date" id="partyDate" aria-label="宴会の日">
+    <p class="hint">発注締切の日付を計算するために使います。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>人数</h2>
+    <div class="row">
+      <input type="range" id="peopleRange" min="1" max="100" value="20" aria-label="人数（スライダー）">
+      <input type="number" id="peopleNum" min="1" max="100" value="20" inputmode="numeric" aria-label="人数（数字で入力）">
+    </div>
+    <p class="hint">スライダーを動かすか、数字を直接入力してください（1〜100人）。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span>コース</h2>
+    <div class="courses">
+      <div class="course">
+        <input type="radio" name="course" id="c-ume" value="ume">
+        <label for="c-ume"><strong>梅コース</strong><small>唐揚げとサラダのお手軽プラン</small></label>
+      </div>
+      <div class="course">
+        <input type="radio" name="course" id="c-take" value="take" checked>
+        <label for="c-take"><strong>竹コース</strong><small>魚料理を加えた標準プラン</small></label>
+      </div>
+      <div class="course">
+        <input type="radio" name="course" id="c-matsu" value="matsu">
+        <label for="c-matsu"><strong>松コース</strong><small>牛肉・ご飯も入る豪華プラン</small></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">4</span>予備の量（余裕）</h2>
+    <div class="row">
+      <input type="range" id="reserve" min="0" max="30" step="5" value="10" aria-label="予備の量（スライダー）">
+      <span id="reserveLabel" style="min-width:3em;text-align:right;">10%</span>
+    </div>
+    <p class="hint">追加注文や切りそこないに備えて、上乗せする割合です。</p>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <h2>結果</h2>
+    <div class="summary" id="summary"></div>
+    <div id="results"></div>
+    <p class="notice">※この画面の数字は練習用の仮の値です。実際に使う前に、お店の実績に合わせて書き換えてください（ファイル内の <code>COURSES</code> と <code>INGREDIENTS</code>）。</p>
+  </section>
+</div>
+
+<script>
+  // 食材ごとの設定（仮の値）
+  // yield: 下処理で捨てる分を見込む倍率（例 1.40 = 40%多めに仕込む）
+  // lead: 宴会の何日前までに卸へ発注するか
+  // hour: 発注の締切時刻（時）
+  const INGREDIENTS = [
+    { name: '鶏もも肉',     yield: 1.10, lead: 2, hour: 12 },
+    { name: '牛もも肉',     yield: 1.10, lead: 2, hour: 12 },
+    { name: '刺身用の魚',   yield: 1.40, lead: 1, hour: 10 },
+    { name: '野菜',         yield: 1.20, lead: 1, hour: 14 },
+    { name: 'ご飯用のお米', yield: 1.00, lead: 3, hour: 12 },
+  ];
+
+  // コースごとの1人分の使用量（g）。並び順は INGREDIENTS と同じ
+  const COURSES = {
+    ume:   { label: '梅コース', per: [ 80,   0,   0, 100,   0] },
+    take:  { label: '竹コース', per: [100,   0,  80, 120,   0] },
+    matsu: { label: '松コース', per: [100, 120,  80, 150, 120] },
+  };
+
+  const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+  const $ = (id) => document.getElementById(id);
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function formatWeight(g) {
+    if (g >= 1000) return (Math.ceil(g / 100) / 10).toFixed(1) + ' kg';
+    return Math.ceil(g / 10) * 10 + ' g';
+  }
+
+  function calc() {
+    // 人数（1〜100に収める）
+    let people = parseInt($('peopleNum').value, 10);
+    if (isNaN(people)) people = 1;
+    people = Math.min(100, Math.max(1, people));
+    $('peopleRange').value = people;
+
+    const courseKey = document.querySelector('input[name="course"]:checked').value;
+    const course = COURSES[courseKey];
+    const reserve = Number($('reserve').value) / 100;
+    $('reserveLabel').textContent = Math.round(reserve * 100) + '%';
+
+    // 宴会の日
+    const partyValue = $('partyDate').value;
+    const party = partyValue ? new Date(partyValue + 'T00:00:00') : null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const partyText = party
+      ? `${party.getMonth() + 1}月${party.getDate()}日（${WEEK[party.getDay()]}）`
+      : '（日付を入れると締切が出ます）';
+    $('summary').innerHTML =
+      `<strong>${people}人</strong>・${course.label}・予備 ${Math.round(reserve * 100)}%<br>` +
+      `宴会の日：${partyText}`;
+
+    // 食材ごとの計算
+    const html = INGREDIENTS.map((ing, i) => {
+      const per = course.per[i];
+      if (per === 0) return '';
+
+      const total = people * per * ing.yield * (1 + reserve);
+
+      let deadlineHtml = '<span class="deadline">宴会の日を入れてください</span>';
+      if (party) {
+        const d = new Date(party);
+        d.setDate(d.getDate() - ing.lead);
+        const label = `${d.getMonth() + 1}月${d.getDate()}日（${WEEK[d.getDay()]}）${ing.hour}時まで`;
+        if (d < today) {
+          deadlineHtml = `<span class="deadline ng">${label}（締切を過ぎています）</span>`;
+        } else {
+          deadlineHtml = `<span class="deadline ok">${label}</span>`;
+        }
+      }
+
+      return `
+        <div class="result-item">
+          <div class="result-name">${ing.name}</div>
+          <div class="result-grid">
+            <div><span class="k">1人分（下処理前）</span>${per} g</div>
+            <div><span class="k">仕込み量（合計）</span>${formatWeight(total)}</div>
+            <div style="grid-column: 1 / -1;"><span class="k">卸への発注締切</span>${deadlineHtml}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    $('results').innerHTML = html || '<p class="hint">このコースには仕込む食材がありません。</p>';
+  }
+
+  // 初期値：宴会の日は今日から7日後
+  (function setDefaultDate() {
+    const t = new Date();
+    t.setDate(t.getDate() + 7);
+    $('partyDate').value = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  })();
+
+  // 人数の数字入力とスライダーを同期
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'peopleRange') {
+      $('peopleNum').value = e.target.value;
+    }
+    calc();
+  });
+  document.addEventListener('change', calc);
+
+  calc();
+</script>
+</body>
+</html>
